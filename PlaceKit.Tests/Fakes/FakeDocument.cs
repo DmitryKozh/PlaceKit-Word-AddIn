@@ -17,6 +17,13 @@ namespace PlaceKit.Tests.Fakes
 
         public bool IsGuide { get; set; }
 
+        public bool IsFromGuide { get; set; }
+
+        // The id GetOrCreateId gives, made up front; IdRequests counts the calls.
+        public string Id { get; set; } = Guid.NewGuid().ToString("N");
+
+        public int IdRequests { get; private set; }
+
         public List<PlaceholderInfo> Placeholders { get; set; }
 
         public List<IReadOnlyDictionary<string, string>> Saves { get; } = new List<IReadOnlyDictionary<string, string>>();
@@ -33,10 +40,25 @@ namespace PlaceKit.Tests.Fakes
             return Placeholders.ToList();
         }
 
+        // What the next saves report instead of success, such as a cancel or locked controls; nothing is applied then.
+        public PlaceholderOperationResult SaveResult { get; set; }
+
+        public Exception SaveError { get; set; }
+
         // Applies the values, so a reload sees what was saved.
         public PlaceholderOperationResult SavePlaceholders(IReadOnlyDictionary<string, string> values)
         {
+            if (SaveError != null)
+            {
+                throw SaveError;
+            }
+
             Saves.Add(values);
+            if (SaveResult != null)
+            {
+                return SaveResult;
+            }
+
             Placeholders = Placeholders
                 .Select(p => values.TryGetValue(p.Name, out string value) ? new PlaceholderInfo(p.Name, value, p.Occurrences, false) : p)
                 .ToList();
@@ -47,6 +69,12 @@ namespace PlaceKit.Tests.Fakes
         {
             Selected.Add(name + "#" + occurrence);
             return SelectResult;
+        }
+
+        public string GetOrCreateId()
+        {
+            IdRequests++;
+            return Id;
         }
 
         public string Text { get; set; } = string.Empty;
@@ -79,6 +107,10 @@ namespace PlaceKit.Tests.Fakes
         public string Name => "Failing";
 
         public bool IsGuide => false;
+
+        public bool IsFromGuide => false;
+
+        public string GetOrCreateId() => throw new InvalidOperationException("boom");
 
         public IReadOnlyList<PlaceholderInfo> LoadPlaceholders() => throw new InvalidOperationException("boom");
 

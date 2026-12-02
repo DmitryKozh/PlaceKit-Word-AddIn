@@ -4,7 +4,7 @@
 
 PlaceKit is a Microsoft Word add-in for Windows. Turn a warranty claim, proposal, or letter into a reusable template with fields like `{{Customer}}`. Enter the customer name once and PlaceKit fills every occurrence, including in tables, headers, and footers. When you’re ready to send the document, finalize the fields as ordinary Word text.
 
-[**Download for Windows**](https://boringjob.work/placekit/#install) · [See the full walkthrough](https://boringjob.work/placekit/#steps) · [**Custom Word automation by BoringJob**](https://boringjob.work/contact/)
+[**Download for Windows**](https://boringjob.work/placekit/?utm_source=github&utm_medium=referral&utm_campaign=placekit&utm_content=readme) · [See the full walkthrough](https://boringjob.work/placekit/#steps) · [**Custom Word automation by BoringJob**](https://boringjob.work/contact/)
 
 [![PlaceKit in Microsoft Word showing a warranty claim and the Fill placeholders pane](https://boringjob.work/placekit/created.webp)](https://boringjob.work/placekit/#steps)
 
@@ -39,12 +39,13 @@ Create, Fill, Finalize, Import, and Export run locally. AI is optional. When you
 - **Finalize** asks what to do with placeholders left empty: turn them back into markers or delete them. Deleting also cleans up the space around them, so `Dear {{Name}},` becomes `Dear,`.
 - **Settings**: the marker style (`[[name]]`, `<<name>>`, ...), how the editor opens after Create, what Finalize does with empty placeholders, and the AI service with your own API key ([Claude](https://console.anthropic.com/settings/keys) or [OpenAI](https://platform.openai.com/api-keys); a ChatGPT subscription doesn't cover the API). Test connection checks a key for free. Keys are encrypted with Windows DPAPI, and everything is stored under `HKEY_CURRENT_USER\Software\BoringJob\PlaceKit`.
 - **Updates**: when Word starts, PlaceKit asks boringjob.work for the latest version, and an **Update** button appears on the tab when there is a newer one. The Updates page in Settings turns this off or checks right away, and so does Check for updates in About. Only the version number is asked for; nothing from your documents is sent.
+- **Feedback**: after the fifth document you fill, PlaceKit asks once, in a small window that doesn't block Word, what you use it for. **Share feedback** opens a two-question form on boringjob.work, and About has the same link. To count each document once, even after Save As, PlaceKit keeps a random id in the document until Finalize and stores only those ids in the registry. Nothing is sent.
 
 Each step is a single Ctrl+Z (Save and finalize counts as two), and long ones can be canceled. With Track Changes on, the values Fill writes are tracked; creating and finalizing placeholders aren't.
 
 ## Install
 
-Download the current MSI from [BoringJob’s PlaceKit page](https://boringjob.work/placekit/#install). Run it, then open Word and look for the **PlaceKit** tab. The installer runs per user and needs no administrator rights.
+Download the current MSI from [BoringJob’s PlaceKit page](https://boringjob.work/placekit/?utm_source=github&utm_medium=referral&utm_campaign=placekit&utm_content=readme). Run it, then open Word and look for the **PlaceKit** tab. The installer runs per user and needs no administrator rights.
 
 - Requires Windows 10 or 11, Word 2013 or later (Microsoft 365 included), the .NET Framework 4.8 and the VSTO runtime. Current Windows and Office already have the last two, and the installer tells you if one is missing.
 - The current MSI is unsigned. The [download page](https://boringjob.work/placekit/#install) provides the SHA-256 checksum.

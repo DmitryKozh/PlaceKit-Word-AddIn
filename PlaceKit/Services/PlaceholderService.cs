@@ -84,8 +84,16 @@ namespace PlaceKit.Services
         public PlaceholderOperationResult FinalizePlaceholders(Word.Document document, PlaceholderPattern pattern, EmptyPlaceholderAction emptyPlaceholders,
             IProgress<ProgressInfo> progress, CancellationToken token)
         {
-            return ModifyEach(document, "PlaceKit: Finalize placeholders", untracked: true, FindPlaceholders(document), progress, token,
+            PlaceholderOperationResult result = ModifyEach(document, "PlaceKit: Finalize placeholders", untracked: true, FindPlaceholders(document), progress, token,
                 placeholder => ConvertToText(placeholder.Control, emptyPlaceholders == EmptyPlaceholderAction.KeepMarkers ? pattern.Format(placeholder.Name) : null));
+
+            // The placeholders are gone, and so is the id that counted the document: nothing of PlaceKit stays in the file.
+            if (!result.WasCanceled && result.Skipped == 0)
+            {
+                DocumentIdentity.Remove(document);
+            }
+
+            return result;
         }
 
         public string GetText(Word.Document document)

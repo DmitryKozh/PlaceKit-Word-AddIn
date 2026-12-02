@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using PlaceKit.Interfaces;
+using PlaceKit.Tools;
 using Word = Microsoft.Office.Interop.Word;
 
 namespace PlaceKit.Services
@@ -62,6 +63,8 @@ namespace PlaceKit.Services
                 }
             }
         }
+
+        public bool IsShowingDialog => !NativeMethods.IsWindowEnabled(MainWindowHandle);
 
         public Word.Document NewDocument() => _application().Documents.Add();
     }

@@ -69,6 +69,20 @@
                        Text="{Binding Product.Description}"
                        TextAlignment="Center"
                        TextWrapping="Wrap" />
+            <Button Margin="0,16,0,0"
+                    HorizontalAlignment="Center"
+                    AutomationProperties.Name="Share feedback"
+                    Command="{Binding ShareFeedbackCommand}"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    ToolTip="{Binding Product.FeedbackForm}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Margin="0,0,8,0"
+                               Foreground="{StaticResource AccentBrush}"
+                               Style="{StaticResource IconTextStyle}"
+                               Text="&#xED15;" />
+                    <TextBlock VerticalAlignment="Center" Text="Share feedback" />
+                </StackPanel>
+            </Button>
 
             <Border Height="1" Margin="0,24" Background="{StaticResource DividerBrush}" />
 

@@ -20,15 +20,18 @@ namespace PlaceKit.ViewModels
         readonly IDialogService _dialogs;
         readonly IPlaceholderValuesFile _valuesFile;
         readonly IAiService _ai;
+        readonly IFeedbackService _feedback;
         readonly Func<IReadOnlyList<string>, FillFromTextViewModel> _createFillFromText;
 
-        public EditorViewModel(IPlaceholderDocument document, IDialogService dialogs, IPlaceholderValuesFile valuesFile, IAiService ai, Func<IReadOnlyList<string>, FillFromTextViewModel> createFillFromText)
+        public EditorViewModel(IPlaceholderDocument document, IDialogService dialogs, IPlaceholderValuesFile valuesFile, IAiService ai, IFeedbackService feedback,
+            Func<IReadOnlyList<string>, FillFromTextViewModel> createFillFromText)
             : base("Fill placeholders")
         {
             _document = document;
             _dialogs = dialogs;
             _valuesFile = valuesFile;
             _ai = ai;
+            _feedback = feedback;
             _createFillFromText = createFillFromText;
             SetItems(Enumerable.Empty<PlaceholderItemViewModel>());
 
@@ -193,11 +196,18 @@ namespace PlaceKit.ViewModels
         // false if canceled
         public bool SaveChanges()
         {
-            PlaceholderOperationResult result = _document.SavePlaceholders(GetChanges());
+            IReadOnlyDictionary<string, string> changes = GetChanges();
+            PlaceholderOperationResult result = _document.SavePlaceholders(changes);
             if (result.WasCanceled)
             {
                 _dialogs.ShowMessage(Caption, TextFormat.Canceled(result.Processed, "updated"), MessageKind.Information);
                 return false;
+            }
+
+            // A value written into the document, not only typed, imported or found in a text: the document was filled.
+            if (WroteAValue(changes, result))
+            {
+                _feedback.RecordFill(_document);
             }
 
             if (result.Skipped > 0)
@@ -207,6 +217,10 @@ namespace PlaceKit.ViewModels
 
             return true;
         }
+
+        // With a control skipped, a save that also clears values may have written only the empty ones; it doesn't count then.
+        static bool WroteAValue(IReadOnlyDictionary<string, string> changes, PlaceholderOperationResult result) =>
+            result.Processed > 0 && changes.Values.Any(value => value.Length > 0) && (result.Skipped == 0 || changes.Values.All(value => value.Length > 0));
 
         void Save()
         {

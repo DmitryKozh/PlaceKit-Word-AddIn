@@ -81,6 +81,8 @@ namespace PlaceKit.Tests.Services
             {
                 guide.SaveAs2(path);
                 Assert.IsFalse(GuideService.IsGuide(guide));
+                Assert.IsTrue(GuideService.IsFromGuide(guide), "still the sample, which never counts as a filled document");
+                Assert.IsFalse(GuideService.IsFromGuide(WordInstance.NewDocument("A letter.")));
             }
             finally
             {

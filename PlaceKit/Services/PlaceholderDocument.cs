@@ -23,6 +23,10 @@ namespace PlaceKit.Services
 
         public bool IsGuide => GuideService.IsGuide(_document);
 
+        public bool IsFromGuide => GuideService.IsFromGuide(_document);
+
+        public string GetOrCreateId() => DocumentIdentity.GetOrCreate(_document);
+
         public IReadOnlyList<PlaceholderInfo> LoadPlaceholders() =>
             _progress.Run("Loading placeholders", (progress, token) => _placeholders.GetPlaceholders(_document, progress, token));
 

@@ -44,6 +44,10 @@ namespace PlaceKit.Models
         // The page with the video walkthrough
         public Uri Walkthrough => new Uri(Website, "placekit/guide/");
 
+        // The feedback form. Always this exact address, without tags: the invitation, About and the website
+        // all link the same form, and nothing about the user's documents goes with it.
+        public Uri FeedbackForm => new Uri(Website, "placekit/feedback/");
+
         // The JSON file on the website that names the latest version.
         public Uri UpdateFeed { get; }
 

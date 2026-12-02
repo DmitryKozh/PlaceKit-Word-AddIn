@@ -351,6 +351,7 @@
     <Compile Include="Interfaces\IApiKeyStore.cs" />
     <Compile Include="Interfaces\IDialogService.cs" />
     <Compile Include="Interfaces\IEditorService.cs" />
+    <Compile Include="Interfaces\IFeedbackService.cs" />
     <Compile Include="Interfaces\IGuideService.cs" />
     <Compile Include="Interfaces\IPlaceholderDetector.cs" />
     <Compile Include="Interfaces\IPlaceholderDocument.cs" />
@@ -386,7 +387,9 @@
     <Compile Include="Services\ClaudeClient.cs" />
     <Compile Include="Services\DetectRequest.cs" />
     <Compile Include="Services\DialogService.cs" />
+    <Compile Include="Services\DocumentIdentity.cs" />
     <Compile Include="Services\EditorService.cs" />
+    <Compile Include="Services\FeedbackService.cs" />
     <Compile Include="Services\GuideSamples.cs" />
     <Compile Include="Services\GuideService.cs" />
     <Compile Include="Services\OpenAIClient.cs" />
@@ -428,6 +431,7 @@
     <Compile Include="ViewModels\DialogViewModelBase.cs" />
     <Compile Include="ViewModels\EditorViewModel.cs" />
     <Compile Include="ViewModels\EmptyPlaceholdersViewModel.cs" />
+    <Compile Include="ViewModels\FeedbackInvitationViewModel.cs" />
     <Compile Include="ViewModels\FillFromTextViewModel.cs" />
     <Compile Include="ViewModels\MessageViewModel.cs" />
     <Compile Include="ViewModels\PlaceholderItemViewModel.cs" />
@@ -460,6 +464,9 @@
     </Compile>
     <Compile Include="Views\EmptyPlaceholdersWindow.xaml.cs">
       <DependentUpon>EmptyPlaceholdersWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\FeedbackInvitationWindow.xaml.cs">
+      <DependentUpon>FeedbackInvitationWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\FillFromTextWindow.xaml.cs">
       <DependentUpon>FillFromTextWindow.xaml</DependentUpon>
@@ -503,6 +510,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\EmptyPlaceholdersWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\FeedbackInvitationWindow.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

@@ -16,6 +16,10 @@ namespace PlaceKit.Tools
         [DllImport("user32.dll")]
         internal static extern uint GetDpiForWindow(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool IsWindowEnabled(IntPtr hWnd);
+
         [StructLayout(LayoutKind.Sequential)]
         internal struct Rect
         {

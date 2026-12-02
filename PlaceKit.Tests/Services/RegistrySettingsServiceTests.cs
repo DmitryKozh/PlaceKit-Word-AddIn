@@ -38,6 +38,8 @@ namespace PlaceKit.Tests.Services
             Assert.IsTrue(settings.AskAboutEmptyPlaceholders);
             Assert.AreEqual(EmptyPlaceholderAction.KeepMarkers, settings.EmptyPlaceholderAction);
             Assert.IsTrue(settings.CheckForUpdates);
+            Assert.AreEqual(0, settings.FilledDocuments.Count);
+            Assert.IsFalse(settings.FeedbackInvitationShown);
         }
 
         [TestMethod]
@@ -56,6 +58,8 @@ namespace PlaceKit.Tests.Services
                 DetectNote = "Only names,\nin English",
                 CheckForUpdates = false,
                 WelcomeShown = true,
+                FilledDocuments = { "0f8fad5bd9cb469fa16570867728950e", "7c9e6679742540de944be07fc1f90ae7" },
+                FeedbackInvitationShown = true,
             });
 
             PlaceKitSettings loaded = _store.Load();
@@ -71,6 +75,45 @@ namespace PlaceKit.Tests.Services
             Assert.AreEqual("Only names,\nin English", loaded.DetectNote);
             Assert.IsFalse(loaded.CheckForUpdates);
             Assert.IsTrue(loaded.WelcomeShown);
+            CollectionAssert.AreEqual(new[] { "0f8fad5bd9cb469fa16570867728950e", "7c9e6679742540de944be07fc1f90ae7" }, loaded.FilledDocuments);
+            Assert.IsTrue(loaded.FeedbackInvitationShown);
+        }
+
+        // Settings from a version that didn't count fills: that user starts at zero, like a new one.
+        [TestMethod]
+        public void Load_SettingsOfAnOlderVersion_StartTheCountAtZero()
+        {
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(_keyPath))
+            {
+                key.SetValue("AiProvider", "OpenAI");
+            }
+
+            PlaceKitSettings settings = _store.Load();
+
+            Assert.AreEqual(0, settings.FilledDocuments.Count);
+            Assert.IsFalse(settings.FeedbackInvitationShown);
+        }
+
+        [TestMethod]
+        public void Load_KeepsOnlyDistinctRandomIds()
+        {
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(_keyPath))
+            {
+                key.SetValue("FilledDocuments", new[] { "0f8fad5bd9cb469fa16570867728950e", "Offer.docx", "", "0f8fad5bd9cb469fa16570867728950e" }, RegistryValueKind.MultiString);
+            }
+
+            CollectionAssert.AreEqual(new[] { "0f8fad5bd9cb469fa16570867728950e" }, _store.Load().FilledDocuments);
+        }
+
+        [TestMethod]
+        public void Load_IgnoresFilledDocumentsOfTheWrongKind()
+        {
+            using (RegistryKey key = Registry.CurrentUser.CreateSubKey(_keyPath))
+            {
+                key.SetValue("FilledDocuments", "0f8fad5bd9cb469fa16570867728950e", RegistryValueKind.String);
+            }
+
+            Assert.AreEqual(0, _store.Load().FilledDocuments.Count);
         }
 
         // Settings from a version without the welcome: that user knows PlaceKit already.

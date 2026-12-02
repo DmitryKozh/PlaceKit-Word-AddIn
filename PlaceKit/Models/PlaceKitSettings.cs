@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace PlaceKit.Models
 {
     public sealed class PlaceKitSettings
@@ -25,6 +27,12 @@ namespace PlaceKit.Models
 
         // The welcome window shows once; Settings has no switch for it.
         public bool WelcomeShown { get; set; }
+
+        // For the feedback invitation: the random ids of the documents filled so far, never names or paths.
+        public List<string> FilledDocuments { get; set; } = new List<string>();
+
+        // The invitation shows once; closed or dismissed, it never comes back.
+        public bool FeedbackInvitationShown { get; set; }
 
         public PlaceholderPattern CreatePattern() => new PlaceholderPattern(OpeningMarker, ClosingMarker);
     }

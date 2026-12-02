@@ -112,6 +112,7 @@ namespace PlaceKit.Tests.ViewModels
             about.OpenLinkedInCommand.Execute(null);
             about.OpenLicenseCommand.Execute(null);
             about.OpenNoticesCommand.Execute(null);
+            about.ShareFeedbackCommand.Execute(null);
 
             Assert.AreEqual("About PlaceKit", about.Title);
             Assert.AreEqual("Version 1.2.3", about.VersionText);
@@ -126,6 +127,7 @@ namespace PlaceKit.Tests.ViewModels
                     "https://www.linkedin.com/in/developer/",
                     "file:///C:/PlaceKit/License.txt",
                     "file:///C:/PlaceKit/ThirdPartyNotices.txt",
+                    "https://boringjob.work/placekit/feedback/",
                 },
                 launcher.Opened.Select(url => url.AbsoluteUri).ToList());
         }

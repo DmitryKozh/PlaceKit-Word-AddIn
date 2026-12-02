@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using PlaceKit.Interfaces;
 using PlaceKit.Models;
@@ -26,12 +28,17 @@ namespace PlaceKit.Services
             [typeof(AboutViewModel)] = () => new AboutWindow(),
             [typeof(AiSetupViewModel)] = () => new AiSetupWindow(),
             [typeof(WelcomeViewModel)] = () => new WelcomeWindow(),
+            [typeof(FeedbackInvitationViewModel)] = () => new FeedbackInvitationWindow(),
         };
+
+        static readonly TimeSpan IdleCheckInterval = TimeSpan.FromMilliseconds(500);
 
         readonly IWordHost _wordHost;
         readonly IServiceProvider _services;
 
         readonly Stack<Window> _openDialogs = new Stack<Window>();
+        readonly Queue<(DialogViewModelBase ViewModel, Action Showing)> _waiting = new Queue<(DialogViewModelBase, Action)>();
+        DispatcherTimer _idleTimer;
 
         public DialogService(IWordHost wordHost, IServiceProvider services)
         {
@@ -44,15 +51,7 @@ namespace PlaceKit.Services
 
         public bool? ShowDialog(DialogViewModelBase viewModel)
         {
-            if (!Views.TryGetValue(viewModel.GetType(), out Func<Window> createView))
-            {
-                throw new InvalidOperationException($"No view is registered for {viewModel.GetType().Name}.");
-            }
-
-            Window window = createView();
-            window.DataContext = viewModel;
-            SetOwner(window);
-
+            Window window = CreateWindow(viewModel);
             bool closeRequested = false;
 
             void OnCloseRequested(object sender, DialogCloseRequestedEventArgs e)
@@ -84,6 +83,68 @@ namespace PlaceKit.Services
                 window.Closing -= OnClosing;
                 viewModel.CloseRequested -= OnCloseRequested;
             }
+        }
+
+        // Checked on a timer: neither the end of a command nor Word's own dialogs raise an event.
+        public void ShowWhenIdle(DialogViewModelBase viewModel, Action showing)
+        {
+            _waiting.Enqueue((viewModel, showing));
+            if (_idleTimer == null)
+            {
+                _idleTimer = new DispatcherTimer(IdleCheckInterval, DispatcherPriority.ApplicationIdle, ShowWaiting, Dispatcher.CurrentDispatcher);
+            }
+
+            _idleTimer.Start();
+        }
+
+        void ShowWaiting(object sender, EventArgs e)
+        {
+            if (_openDialogs.Count > 0 || !_wordHost.IsUserSession || _wordHost.IsShowingDialog)
+            {
+                return;
+            }
+
+            _idleTimer.Stop();
+            while (_waiting.Count > 0)
+            {
+                (DialogViewModelBase viewModel, Action showing) = _waiting.Dequeue();
+                try
+                {
+                    showing();
+                    Show(viewModel);
+                }
+                catch (Exception ex)
+                {
+                    // Nothing to report to: the user didn't ask for this window.
+                    Trace.TraceError("PlaceKit: {0}", ex);
+                }
+            }
+        }
+
+        // Not activated: the user may be typing in the document again.
+        void Show(DialogViewModelBase viewModel)
+        {
+            Window window = CreateWindow(viewModel);
+            window.ShowActivated = false;
+
+            void OnCloseRequested(object sender, DialogCloseRequestedEventArgs e) => window.Close();
+
+            viewModel.CloseRequested += OnCloseRequested;
+            window.Closed += (sender, e) => viewModel.CloseRequested -= OnCloseRequested;
+            window.Show();
+        }
+
+        Window CreateWindow(DialogViewModelBase viewModel)
+        {
+            if (!Views.TryGetValue(viewModel.GetType(), out Func<Window> createView))
+            {
+                throw new InvalidOperationException($"No view is registered for {viewModel.GetType().Name}.");
+            }
+
+            Window window = createView();
+            window.DataContext = viewModel;
+            SetOwner(window);
+            return window;
         }
 
         public void ShowMessage(string title, string message, MessageKind kind) =>

@@ -13,6 +13,8 @@ namespace PlaceKit.Tests
 
         public bool IsUserSession => false;
 
+        public bool IsShowingDialog => false;
+
         public Word.Document NewDocument() => WordInstance.NewDocument();
     }
 }

@@ -16,6 +16,7 @@ namespace PlaceKit.Tests.ViewModels
         readonly FakeValuesFile _valuesFile = new FakeValuesFile();
         readonly FakeValueFinder _finder = new FakeValueFinder();
         readonly FakeAiService _ai = new FakeAiService();
+        readonly FakeFeedback _feedback = new FakeFeedback();
         readonly List<bool?> _closes = new List<bool?>();
         FakeDocument _document;
         EditorViewModel _editor;
@@ -27,7 +28,7 @@ namespace PlaceKit.Tests.ViewModels
                 new PlaceholderInfo("Client name", "", 2, false),
                 new PlaceholderInfo("Order", "42", 1, false),
                 new PlaceholderInfo("Date", "", 1, false));
-            _editor = new EditorViewModel(_document, _dialogs, _valuesFile, _ai, CreateFillFromText);
+            _editor = new EditorViewModel(_document, _dialogs, _valuesFile, _ai, _feedback, CreateFillFromText);
             _editor.CloseRequested += (sender, e) => _closes.Add(e.DialogResult);
             _editor.Reload();
         }
@@ -35,7 +36,7 @@ namespace PlaceKit.Tests.ViewModels
         [TestMethod]
         public void BeforeLoading_IsEmpty()
         {
-            var editor = new EditorViewModel(_document, _dialogs, _valuesFile, _ai, CreateFillFromText);
+            var editor = new EditorViewModel(_document, _dialogs, _valuesFile, _ai, _feedback, CreateFillFromText);
 
             Assert.IsTrue(editor.IsEmpty);
             Assert.IsFalse(editor.HasNoMatches);
@@ -246,9 +247,113 @@ namespace PlaceKit.Tests.ViewModels
         }
 
         [TestMethod]
+        public void Save_CountsTheDocumentAsFilled()
+        {
+            _editor.AttachTo(EditorPlacement.SidePanel);
+            _editor.Items[0].Value = "John";
+
+            _editor.SaveCommand.Execute(null);
+
+            CollectionAssert.AreEqual(new object[] { _document }, _feedback.Fills);
+        }
+
+        [TestMethod]
+        public void SaveAndFinalize_CountsTheDocumentAsFilled()
+        {
+            _editor.Items[0].Value = "John";
+
+            _editor.SaveAndFinalizeCommand.Execute(null);
+
+            CollectionAssert.AreEqual(new object[] { _document }, _feedback.Fills);
+        }
+
+        [TestMethod]
+        public void SaveAndFinalize_WithoutChanges_DoesNotCount()
+        {
+            _editor.SaveAndFinalizeCommand.Execute(null);
+
+            Assert.AreEqual(0, _feedback.Fills.Count);
+        }
+
+        [TestMethod]
+        public void Save_OfClearedValuesOnly_DoesNotCount()
+        {
+            _editor.Items[1].Value = "";
+
+            _editor.SaveCommand.Execute(null);
+
+            Assert.AreEqual(1, _document.Saves.Count);
+            Assert.AreEqual(0, _feedback.Fills.Count);
+        }
+
+        [TestMethod]
+        public void Save_ThatWritesNothing_DoesNotCount()
+        {
+            _document.SaveResult = new PlaceholderOperationResult(0, 1, false);
+            _editor.Items[0].Value = "John";
+
+            _editor.SaveCommand.Execute(null);
+
+            Assert.AreEqual(0, _feedback.Fills.Count);
+        }
+
+        [TestMethod]
+        public void Save_WithASkippedControl_CountsOnlyWhenAValueWasSurelyWritten()
+        {
+            _document.SaveResult = new PlaceholderOperationResult(1, 1, false);
+            _editor.AttachTo(EditorPlacement.SidePanel);
+            _editor.Items[0].Value = "Jane";
+            _editor.Items[1].Value = "";
+            _editor.SaveCommand.Execute(null);
+            Assert.AreEqual(0, _feedback.Fills.Count, "perhaps only the cleared one was written");
+
+            _editor.Items[0].Value = "John";
+            _editor.Items[1].Value = "43";
+            _editor.SaveCommand.Execute(null);
+            Assert.AreEqual(1, _feedback.Fills.Count, "both are values, so one of them was written");
+        }
+
+        [TestMethod]
+        public void Save_Canceled_DoesNotCount()
+        {
+            _document.SaveResult = new PlaceholderOperationResult(1, 0, true);
+            _editor.Items[0].Value = "John";
+
+            _editor.SaveAndFinalizeCommand.Execute(null);
+
+            Assert.AreEqual(0, _feedback.Fills.Count);
+            Assert.IsFalse(_editor.FinalizeRequested);
+        }
+
+        [TestMethod]
+        public void Save_Failed_DoesNotCount()
+        {
+            _document.SaveError = new InvalidOperationException("boom");
+            _editor.Items[0].Value = "John";
+
+            _editor.SaveCommand.Execute(null);
+
+            Assert.AreEqual(0, _feedback.Fills.Count);
+            CollectionAssert.AreEqual(new[] { "Something went wrong: boom" }, _dialogs.Messages);
+        }
+
+        [TestMethod]
+        public void ValuesNotYetSaved_DoNotCount()
+        {
+            _valuesFile.Files["values.json"] = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Client name", "Contoso") };
+            _dialogs.OpenFileResult = "values.json";
+
+            _editor.ImportCommand.Execute(null);
+            _editor.Items[2].Value = "May 5";
+
+            Assert.AreEqual(2, _editor.ModifiedCount);
+            Assert.AreEqual(0, _feedback.Fills.Count);
+        }
+
+        [TestMethod]
         public void SaveAndFinalize_NeedsPlaceholders()
         {
-            var editor = new EditorViewModel(new FakeDocument(), _dialogs, _valuesFile, _ai, CreateFillFromText);
+            var editor = new EditorViewModel(new FakeDocument(), _dialogs, _valuesFile, _ai, _feedback, CreateFillFromText);
             editor.Reload();
 
             Assert.IsFalse(editor.SaveAndFinalizeCommand.CanExecute(null));
@@ -311,7 +416,7 @@ namespace PlaceKit.Tests.ViewModels
         public void Import_CountsTheNamesInTheFileThatMatchNothing()
         {
             var document = new FakeDocument(new PlaceholderInfo("Name", "", 1, false), new PlaceholderInfo("name", "", 1, false));
-            var editor = new EditorViewModel(document, _dialogs, _valuesFile, _ai, CreateFillFromText);
+            var editor = new EditorViewModel(document, _dialogs, _valuesFile, _ai, _feedback, CreateFillFromText);
             editor.Reload();
             _valuesFile.Files["values.json"] = new List<KeyValuePair<string, string>>
             {
@@ -354,7 +459,7 @@ namespace PlaceKit.Tests.ViewModels
         [TestMethod]
         public void Import_NeedsPlaceholders()
         {
-            var editor = new EditorViewModel(new FakeDocument(), _dialogs, _valuesFile, _ai, CreateFillFromText);
+            var editor = new EditorViewModel(new FakeDocument(), _dialogs, _valuesFile, _ai, _feedback, CreateFillFromText);
             editor.Reload();
 
             Assert.IsFalse(editor.ImportCommand.CanExecute(null));
@@ -481,7 +586,7 @@ namespace PlaceKit.Tests.ViewModels
         [TestMethod]
         public void CommandErrors_AreReportedNotThrown()
         {
-            var editor = new EditorViewModel(new FailingDocument(), _dialogs, _valuesFile, _ai, CreateFillFromText);
+            var editor = new EditorViewModel(new FailingDocument(), _dialogs, _valuesFile, _ai, _feedback, CreateFillFromText);
 
             editor.RefreshCommand.Execute(null);
 

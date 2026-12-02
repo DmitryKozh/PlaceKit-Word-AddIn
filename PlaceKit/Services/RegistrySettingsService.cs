@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Microsoft.Win32;
 using PlaceKit.Interfaces;
 using PlaceKit.Models;
@@ -19,6 +20,8 @@ namespace PlaceKit.Services
         const string DetectNoteValue = "DetectNote";
         const string CheckForUpdatesValue = "CheckForUpdates";
         const string WelcomeShownValue = "WelcomeShown";
+        const string FilledDocumentsValue = "FilledDocuments";
+        const string FeedbackInvitationShownValue = "FeedbackInvitationShown";
 
         readonly string _keyPath;
 
@@ -57,6 +60,11 @@ namespace PlaceKit.Services
 
                 // Settings saved by a version without the welcome: that user knows PlaceKit already.
                 settings.WelcomeShown = ReadFlag(key, WelcomeShownValue, fallback: true);
+
+                // Older versions never counted, so every user starts at zero.
+                settings.FilledDocuments = (key.GetValue(FilledDocumentsValue) as string[] ?? new string[0])
+                    .Where(DocumentIdentity.IsValid).Distinct(StringComparer.Ordinal).ToList();
+                settings.FeedbackInvitationShown = ReadFlag(key, FeedbackInvitationShownValue, settings.FeedbackInvitationShown);
             }
 
             return settings;
@@ -77,6 +85,8 @@ namespace PlaceKit.Services
                 key.SetValue(DetectNoteValue, settings.DetectNote ?? string.Empty, RegistryValueKind.String);
                 key.SetValue(CheckForUpdatesValue, settings.CheckForUpdates ? 1 : 0, RegistryValueKind.DWord);
                 key.SetValue(WelcomeShownValue, settings.WelcomeShown ? 1 : 0, RegistryValueKind.DWord);
+                key.SetValue(FilledDocumentsValue, (settings.FilledDocuments ?? Enumerable.Empty<string>()).ToArray(), RegistryValueKind.MultiString);
+                key.SetValue(FeedbackInvitationShownValue, settings.FeedbackInvitationShown ? 1 : 0, RegistryValueKind.DWord);
             }
         }
 

@@ -51,6 +51,24 @@ namespace PlaceKit.Tests.Fakes
 
         public bool? ShowDialog<TViewModel>() where TViewModel : DialogViewModelBase => null;
 
+        // Windows waiting for Word to be idle; ShowWaiting opens them.
+        public List<(DialogViewModelBase ViewModel, Action Showing)> Waiting { get; } = new List<(DialogViewModelBase, Action)>();
+
+        public List<DialogViewModelBase> ShownWhenIdle { get; } = new List<DialogViewModelBase>();
+
+        public void ShowWhenIdle(DialogViewModelBase viewModel, Action showing) => Waiting.Add((viewModel, showing));
+
+        public void ShowWaiting()
+        {
+            foreach ((DialogViewModelBase viewModel, Action showing) in Waiting)
+            {
+                showing();
+                ShownWhenIdle.Add(viewModel);
+            }
+
+            Waiting.Clear();
+        }
+
         public void ShowMessage(string title, string message, MessageKind kind) => Messages.Add(message);
 
         public bool Confirm(string title, string message)

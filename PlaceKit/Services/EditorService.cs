@@ -19,10 +19,12 @@ namespace PlaceKit.Services
         readonly ITaskPaneService _panes;
         readonly IPlaceholderValuesFile _valuesFile;
         readonly IAiService _ai;
+        readonly IFeedbackService _feedback;
         readonly Func<IReadOnlyList<string>, FillFromTextViewModel> _createFillFromText;
         readonly Dictionary<EditorViewModel, Word.Document> _documents = new Dictionary<EditorViewModel, Word.Document>();
 
-        public EditorService(IPlaceholderService placeholders, IProgressService progress, IDialogService dialogs, ISettingsService settings, ITaskPaneService panes, IPlaceholderValuesFile valuesFile, IAiService ai, Func<IReadOnlyList<string>, FillFromTextViewModel> createFillFromText)
+        public EditorService(IPlaceholderService placeholders, IProgressService progress, IDialogService dialogs, ISettingsService settings, ITaskPaneService panes, IPlaceholderValuesFile valuesFile, IAiService ai,
+            IFeedbackService feedback, Func<IReadOnlyList<string>, FillFromTextViewModel> createFillFromText)
         {
             _placeholders = placeholders;
             _progress = progress;
@@ -31,6 +33,7 @@ namespace PlaceKit.Services
             _panes = panes;
             _valuesFile = valuesFile;
             _ai = ai;
+            _feedback = feedback;
             _createFillFromText = createFillFromText;
         }
 
@@ -48,7 +51,7 @@ namespace PlaceKit.Services
             }
 
             PlaceKitSettings settings = _settings.Load();
-            editor = new EditorViewModel(new PlaceholderDocument(document, _placeholders, _progress), _dialogs, _valuesFile, _ai, _createFillFromText);
+            editor = new EditorViewModel(new PlaceholderDocument(document, _placeholders, _progress), _dialogs, _valuesFile, _ai, _feedback, _createFillFromText);
             editor.Reload();
             if (editor.IsEmpty)
             {

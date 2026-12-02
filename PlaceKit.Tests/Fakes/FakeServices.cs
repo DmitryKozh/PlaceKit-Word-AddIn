@@ -39,6 +39,8 @@ namespace PlaceKit.Tests.Fakes
             to.DetectNote = from.DetectNote;
             to.CheckForUpdates = from.CheckForUpdates;
             to.WelcomeShown = from.WelcomeShown;
+            to.FilledDocuments = from.FilledDocuments.ToList();
+            to.FeedbackInvitationShown = from.FeedbackInvitationShown;
             return to;
         }
     }
@@ -104,7 +106,16 @@ namespace PlaceKit.Tests.Fakes
 
         public bool IsUserSession { get; set; } = true;
 
+        public bool IsShowingDialog { get; set; }
+
         public Word.Document NewDocument() => throw new NotSupportedException("No Word here.");
+    }
+
+    sealed class FakeFeedback : IFeedbackService
+    {
+        public List<IPlaceholderDocument> Fills { get; } = new List<IPlaceholderDocument>();
+
+        public void RecordFill(IPlaceholderDocument document) => Fills.Add(document);
     }
 
     sealed class FakeEditors : IEditorService

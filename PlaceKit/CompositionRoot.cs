@@ -37,6 +37,7 @@ namespace PlaceKit
             services.AddSingleton<IPlaceholderDetector, PlaceholderDetector>();
             services.AddSingleton<IReleaseSource, WebsiteReleaseSource>();
             services.AddSingleton<IUpdateService, UpdateService>();
+            services.AddSingleton<IFeedbackService, FeedbackService>();
 
             // Build runs on Word's thread, where background work hands its results back.
             services.AddSingleton<SynchronizationContext>(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
@@ -46,6 +47,8 @@ namespace PlaceKit
             services.AddTransient<AboutViewModel>();
             services.AddTransient<WelcomeViewModel>();
             services.AddSingleton<Func<WelcomeViewModel>>(provider => () => provider.GetRequiredService<WelcomeViewModel>());
+            services.AddTransient<FeedbackInvitationViewModel>();
+            services.AddSingleton<Func<FeedbackInvitationViewModel>>(provider => () => provider.GetRequiredService<FeedbackInvitationViewModel>());
             services.AddSingleton<Func<SettingsViewModel>>(provider => () => provider.GetRequiredService<SettingsViewModel>());
             services.AddSingleton<Func<string, AiSetupViewModel>>(provider => feature => new AiSetupViewModel(
                 feature,

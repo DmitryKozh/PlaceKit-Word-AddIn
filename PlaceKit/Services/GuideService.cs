@@ -31,7 +31,10 @@ namespace PlaceKit.Services
 
         // The guide until it is saved: a document saved from it is the user's own, maybe a template for real claims.
         public static bool IsGuide(Word.Document document) =>
-            string.IsNullOrEmpty(document.Path) &&
+            string.IsNullOrEmpty(document.Path) && IsFromGuide(document);
+
+        // The guide, saved or not: still the sample, which never counts as a filled document.
+        public static bool IsFromGuide(Word.Document document) =>
             document.Variables.Cast<Word.Variable>().Any(variable => variable.Name == GuideSamples.DocumentVariable);
 
         static List<(Kind Kind, string Text)> Content(PlaceholderPattern pattern)
